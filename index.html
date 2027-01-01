@@ -391,8 +391,10 @@ function simulate() {
           // Abaixo de 2,76 kW não é possível alimentar ambos a 6 A.
           // Atribui a potência ao veículo com maior défice percentual.
           const first = (need1 / c1.cap) >= (need2 / c2.cap) ? 1 : 2;
-          if (first === 1) p1 = Math.min(totalKw, maxKw);
-          else p2 = Math.min(totalKw, maxKw);
+          if (totalKw >= minKw) {
+            if (first === 1) p1 = Math.min(totalKw, maxKw);
+            else p2 = Math.min(totalKw, maxKw);
+          }
         } else {
           p1 = minKw;
           p2 = minKw;
@@ -411,9 +413,9 @@ function simulate() {
         }
       }
     } else if (need1 > 0.001) {
-      p1 = totalKw;
+      p1 = mode === 'auto' ? Math.min(totalKw, 32 * 230 / 1000) : totalKw;
     } else if (need2 > 0.001) {
-      p2 = totalKw;
+      p2 = mode === 'auto' ? Math.min(totalKw, 32 * 230 / 1000) : totalKw;
     }
 
     if (m === 0) { initP1 = p1; initP2 = p2; }
