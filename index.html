@@ -76,6 +76,34 @@
     .inline { display: flex; align-items: center; gap: 4px; }
     .inline span { font-size: 11px; color: var(--muted); white-space: nowrap; }
 
+    /* Instalação */
+    .seg { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+    .seg button { border: 0; border-radius: 0; padding: 6px 4px; color: var(--muted); }
+    .seg button[aria-pressed="true"] { background: var(--accent); color: #06121c; }
+    .avail { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px; }
+    .avail-top { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; }
+    .avail-top strong { font-size: 15px; color: var(--ok); }
+    .avail-top strong.none { color: var(--danger); }
+    .stack { display: flex; height: 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
+    .stack > div { height: 100%; transition: width .2s ease; }
+    .avail .legend { flex-wrap: wrap; font-size: 11px; }
+    .notice { font-size: 11.5px; color: var(--warn); }
+    .notice:empty { display: none; }
+
+    /* Ligar/desligar carro e limite */
+    .switch { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 3px 9px 3px 4px; }
+    .switch i { width: 26px; height: 14px; border-radius: 999px; background: var(--muted); position: relative; }
+    .switch i::after { content: ""; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: #fff; transition: left .15s; }
+    .switch[aria-checked="true"] i { background: var(--ok); }
+    .switch[aria-checked="true"] i::after { left: 14px; }
+    .car-right { display: flex; align-items: center; gap: 6px; }
+    .car.off > :not(.car-head) { opacity: .4; }
+    .status-off { background: var(--surface-2); color: var(--muted); }
+    .car-opts { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px 12px; font-size: 11px; color: var(--muted); }
+    .car-opts input, .car-opts select { padding: 2px 4px; font-size: 12px; background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 4px; }
+    .car-opts input { width: 58px; }
+    [hidden] { display: none !important; }
+
     /* Cars grid */
     .cars { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
     @media (max-width: 720px) { .cars { grid-template-columns: 1fr; } }
@@ -146,12 +174,64 @@
 
   <section class="config-bar">
     <div class="field">
-      <label>Potência Total (kW)</label>
+      <label>Instalação</label>
+      <div class="seg" role="group" aria-label="Tipo de instalação">
+        <button type="button" id="btnMono">Monofásica</button>
+        <button type="button" id="btnTri">Trifásica</button>
+      </div>
+      <input type="hidden" id="phase" value="mono">
+    </div>
+    <div class="field">
+      <label for="kva">Contratado (kVA)</label>
+      <select id="kva">
+        <option value="1.15">1,15</option>
+        <option value="2.3">2,3</option>
+        <option value="3.45">3,45</option>
+        <option value="4.6">4,6</option>
+        <option value="5.75">5,75</option>
+        <option value="6.9">6,9</option>
+        <option value="10.35">10,35</option>
+        <option value="13.8">13,8</option>
+        <option value="17.25">17,25</option>
+        <option value="20.7">20,7</option>
+        <option value="27.6">27,6</option>
+        <option value="34.5">34,5</option>
+        <option value="41.4">41,4</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="houseKw">Consumo da Casa (kW)</label>
+      <input type="number" id="houseKw" step="0.1" min="0" value="0.5">
+    </div>
+    <div class="field">
+      <label for="totalKw">Limite para Carros</label>
       <div class="inline">
-        <input type="number" id="totalKw" step="0.1" min="1.4" max="22" value="6.0">
-        <span id="ampsLbl">26,1 A</span>
+        <input type="number" id="totalKw" step="0.1" value="6.0" aria-label="Limite para carros em kW"><span>kW</span>
+        <input type="number" id="totalA" step="1" aria-label="Limite para carros em amperes"><span id="totalAUnit">A</span>
       </div>
     </div>
+  </section>
+
+  <section class="avail">
+    <div class="avail-top">
+      <span>Disponível para carregamento: <strong id="availVal"></strong></span>
+      <span id="availCalc" style="color:var(--muted)"></span>
+    </div>
+    <div class="stack">
+      <div id="stHouse" style="background:var(--muted)"></div>
+      <div id="st1" style="background:var(--c1)"></div>
+      <div id="st2" style="background:var(--c2)"></div>
+    </div>
+    <div class="legend">
+      <span><i class="dot" style="background:var(--muted);width:7px;height:7px"></i> <b id="lgHouse"></b></span>
+      <span><i class="dot" style="background:var(--c1);width:7px;height:7px"></i> <b id="lg1"></b></span>
+      <span><i class="dot" style="background:var(--c2);width:7px;height:7px"></i> <b id="lg2"></b></span>
+      <span id="lgFree"></span>
+    </div>
+    <div class="notice" id="notice" role="status"></div>
+  </section>
+
+  <section class="config-bar">
     <div class="field">
       <label>Início</label>
       <input type="time" id="startTime" value="22:00">
@@ -181,13 +261,17 @@
 
   <section class="cars">
     <!-- Car 1 -->
-    <div class="car">
+    <div class="car" id="car1">
       <div class="car-head">
         <div class="car-title">
           <span class="dot" style="background:var(--c1)"></span>
           <input class="car-name" id="name1" value="Tesla Model 3">
         </div>
-        <span class="status-badge status-ok" id="badge1">OK</span>
+        <div class="car-right">
+          <span class="status-badge status-ok" id="badge1">OK</span>
+          <button type="button" class="switch" role="switch" id="sw1" aria-label="Carregar carro 1"><i></i><span id="swLbl1">Ligado</span></button>
+          <input type="hidden" id="on1" value="1">
+        </div>
       </div>
       <div class="sliders">
         <div class="sbox">
@@ -203,6 +287,17 @@
         <span>Bateria (kWh): <input type="number" id="cap1" value="60" min="20" max="150" style="width:52px; padding:1px 4px; background:var(--surface-2); color:var(--text); border:1px solid var(--border); border-radius:4px;"></span>
         <span id="need1Lbl">Falta: 27,0 kWh</span>
       </div>
+      <div class="car-opts">
+        <span>Limite do carro:</span>
+        <span id="limMono1">
+          <input type="number" id="carA1" min="6" max="32" step="1" value="32" aria-label="Limite do carro 1 em amperes"> A
+          <input type="number" id="carKw1" min="1.38" max="7.36" step="0.1" aria-label="Limite do carro 1 em kW"> kW
+        </span>
+        <select id="carTri1" aria-label="Limite trifásico do carro 1">
+          <option value="11">11 kW (16 A)</option>
+          <option value="22">22 kW (32 A)</option>
+        </select>
+      </div>
       <div class="progress"><div id="bar1" style="background:var(--c1); width:35%"></div></div>
       <div class="kpis">
         <div class="kpi"><div class="lbl">Bat / Rede</div><div class="val" id="kwh1">0 / 0 kWh</div><div class="sub" id="cost1">0,00 €</div></div>
@@ -213,13 +308,17 @@
     </div>
 
     <!-- Car 2 -->
-    <div class="car">
+    <div class="car" id="car2">
       <div class="car-head">
         <div class="car-title">
           <span class="dot" style="background:var(--c2)"></span>
           <input class="car-name" id="name2" value="Tesla Model Y">
         </div>
-        <span class="status-badge status-ok" id="badge2">OK</span>
+        <div class="car-right">
+          <span class="status-badge status-ok" id="badge2">OK</span>
+          <button type="button" class="switch" role="switch" id="sw2" aria-label="Carregar carro 2"><i></i><span id="swLbl2">Ligado</span></button>
+          <input type="hidden" id="on2" value="1">
+        </div>
       </div>
       <div class="sliders">
         <div class="sbox">
@@ -234,6 +333,17 @@
       <div class="inline" style="justify-content:space-between; font-size:10.5px; color:var(--muted)">
         <span>Bateria (kWh): <input type="number" id="cap2" value="60" min="20" max="150" style="width:52px; padding:1px 4px; background:var(--surface-2); color:var(--text); border:1px solid var(--border); border-radius:4px;"></span>
         <span id="need2Lbl">Falta: 39,0 kWh</span>
+      </div>
+      <div class="car-opts">
+        <span>Limite do carro:</span>
+        <span id="limMono2">
+          <input type="number" id="carA2" min="6" max="32" step="1" value="32" aria-label="Limite do carro 2 em amperes"> A
+          <input type="number" id="carKw2" min="1.38" max="7.36" step="0.1" aria-label="Limite do carro 2 em kW"> kW
+        </span>
+        <select id="carTri2" aria-label="Limite trifásico do carro 2">
+          <option value="11">11 kW (16 A)</option>
+          <option value="22">22 kW (32 A)</option>
+        </select>
       </div>
       <div class="progress"><div id="bar2" style="background:var(--c2); width:25%"></div></div>
       <div class="kpis">
@@ -277,7 +387,10 @@ const $ = id => document.getElementById(id);
 const STORAGE_KEY = 'tesla_dual_charge_v2';
 const DEFAULTS = {
   theme: 'dark', totalKw: 6.0, startTime: '22:00', targetTime: '07:20',
+  phase: 'mono', kva: '6.9', houseKw: 0.5,
   mode: 'equal', eff: 90, price: 0.111,
+  on1: '1', carA1: 32, carTri1: '11',
+  on2: '1', carA2: 32, carTri2: '11',
   name1: 'Tesla Model 3', cap1: 60, cur1: 35, tgt1: 80,
   name2: 'Tesla Model Y', cap2: 60, cur2: 25, tgt2: 90
 };
@@ -309,7 +422,7 @@ function loadState() {
       } else if ($(k)) {
         $(k).value = st[k];
         // Hora vazia ou modo desconhecido guardados: usar o valor predefinido
-        if ($(k).value === '' && (k === 'mode' || $(k).type === 'time')) $(k).value = DEFAULTS[k];
+        if ($(k).value === '' && ($(k).tagName === 'SELECT' || $(k).type === 'time')) $(k).value = DEFAULTS[k];
       }
     });
   } catch (e) {}
@@ -323,6 +436,56 @@ function saveState() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(st));
 }
 
+// Limites elétricos (230 V; em trifásico os amperes são por fase)
+const MIN_A = 6, MAX_A = 32;
+const num = (id, def) => { const v = parseFloat($(id).value); return Number.isFinite(v) ? v : def; };
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+const round = (v, d) => Number(v.toFixed(d));
+const isTri = () => $('phase').value === 'tri';
+const kwPerA = () => isTri() ? 0.69 : 0.23;
+const minCarKw = () => MIN_A * kwPerA();
+const maxTotalKw = () => isTri() ? 44 : 2 * MAX_A * 0.23;
+const totalKwValue = () => clamp(num('totalKw', DEFAULTS.totalKw), minCarKw(), maxTotalKw());
+const carAValue = i => clamp(num('carA' + i, MAX_A), MIN_A, MAX_A);
+const carMaxKw = i => isTri() ? Number($('carTri' + i).value) : carAValue(i) * 0.23;
+
+// Põe os campos dentro dos limites e acerta os pares kW / A
+function normalize() {
+  const kw = totalKwValue();
+  $('totalKw').value = round(kw, 2);
+  $('totalA').value = round(kw / kwPerA(), 1);
+  $('houseKw').value = Math.max(0, num('houseKw', 0));
+  [1, 2].forEach(i => {
+    const a = carAValue(i);
+    $('carA' + i).value = round(a, 1);
+    $('carKw' + i).value = round(a * 0.23, 2);
+  });
+}
+
+// Divide a potência P pelos carros que ainda precisam de carga.
+// Cada carro recebe 0 ou um valor entre o mínimo (6 A) e o seu limite.
+function allocate(mode, P, min, max1, max2, need1, need2) {
+  const EPS = 1e-6;
+  const one = max => P >= min - EPS ? Math.min(P, max) : 0;
+  if (need1 <= 0 && need2 <= 0) return [0, 0];
+  if (need2 <= 0) return [one(max1), 0];
+  if (need1 <= 0) return [0, one(max2)];
+
+  const firstIs1 = mode === 'prio1' || (mode !== 'prio2' && need1 >= need2);
+  if (mode === 'prio1' || mode === 'prio2' || P < 2 * min - EPS) {
+    // Um carro primeiro; o outro só recebe a sobra se chegar ao mínimo
+    const first = one(firstIs1 ? max1 : max2);
+    const left = P - first;
+    const second = left >= min - EPS ? Math.min(left, firstIs1 ? max2 : max1) : 0;
+    return firstIs1 ? [first, second] : [second, first];
+  }
+  const share = mode === 'prop' ? need1 / (need1 + need2) : 0.5;
+  let p1 = clamp(P * share, min, max1);
+  const p2 = clamp(P - p1, min, max2);
+  p1 = clamp(P - p2, min, max1);
+  return [p1, p2];
+}
+
 let redrawChart = () => {};
 
 function simulate() {
@@ -331,32 +494,52 @@ function simulate() {
   times.forEach(el => el.classList.toggle('invalid', !el.value));
   if (times.some(el => !el.value)) return;
 
-  const totalKw = Math.max(1.4, parseFloat($('totalKw').value) || 6.0);
+  const tri = isTri(), perA = kwPerA(), minKw = minCarKw();
+  const aUnit = tri ? 'A/fase' : 'A';
+  const limitKw = totalKwValue();
+  const kva = Number($('kva').value);
+  const house = Math.max(0, num('houseKw', 0));
+  const availKw = Math.max(0, round(kva - house, 3));
+  const totalKw = Math.min(limitKw, availKw); // potência que os carros podem usar
+  const canCharge = totalKw >= minKw - 1e-6;
   const startMin = parseTime($('startTime').value);
   const targetMin = parseTime($('targetTime').value);
   let windowMin = targetMin - startMin;
   if (windowMin <= 0) windowMin += 1440;
 
-  const mode = $('mode').value;
   const eff = Math.min(1, Math.max(0.5, (parseFloat($('eff').value) || 90) / 100));
   const price = Math.max(0, parseFloat($('price').value) || 0);
 
   const c1 = {
+    on: $('on1').value === '1',
+    max: carMaxKw(1),
     name: $('name1').value || 'Carro 1',
     cap: Math.max(10, parseFloat($('cap1').value) || 60),
     cur: parseFloat($('cur1').value) || 0,
     tgt: parseFloat($('tgt1').value) || 0
   };
   const c2 = {
+    on: $('on2').value === '1',
+    max: carMaxKw(2),
     name: $('name2').value || 'Carro 2',
     cap: Math.max(10, parseFloat($('cap2').value) || 60),
     cur: parseFloat($('cur2').value) || 0,
     tgt: parseFloat($('tgt2').value) || 0
   };
 
-  const amps = totalKw * 1000 / 230;
-  $('ampsLbl').textContent = `${fmt(amps, 1)} A`;
-  $('headerPower').textContent = `${fmt(totalKw, 1)} kW • ${fmt(amps, 1)} A`;
+  $('btnMono').setAttribute('aria-pressed', !tri);
+  $('btnTri').setAttribute('aria-pressed', tri);
+  $('totalAUnit').textContent = aUnit;
+  $('headerPower').textContent = `${fmt(totalKw)} kW • ${fmt(totalKw / perA)} ${aUnit}`;
+  [c1, c2].forEach((c, k) => {
+    const i = k + 1;
+    $('car' + i).classList.toggle('off', !c.on);
+    $('sw' + i).setAttribute('aria-checked', c.on);
+    $('swLbl' + i).textContent = c.on ? 'Ligado' : 'Desligado';
+    $('limMono' + i).hidden = tri;
+    $('carTri' + i).hidden = !tri;
+    $('leg' + i).parentElement.hidden = !c.on;
+  });
   $('cur1Lbl').textContent = `${c1.cur}%`;
   $('tgt1Lbl').textContent = `${c1.tgt}%`;
   $('cur2Lbl').textContent = `${c2.cur}%`;
@@ -364,8 +547,8 @@ function simulate() {
   $('leg1').textContent = c1.name;
   $('leg2').textContent = c2.name;
 
-  let rem1 = Math.max(0, (c1.tgt - c1.cur) / 100 * c1.cap);
-  let rem2 = Math.max(0, (c2.tgt - c2.cur) / 100 * c2.cap);
+  let rem1 = !c1.on ? 0 : Math.max(0, (c1.tgt - c1.cur) / 100 * c1.cap);
+  let rem2 = !c2.on ? 0 : Math.max(0, (c2.tgt - c2.cur) / 100 * c2.cap);
   $('need1Lbl').textContent = `Falta: ${fmt(rem1, 1)} kWh`;
   $('need2Lbl').textContent = `Falta: ${fmt(rem2, 1)} kWh`;
 
@@ -381,29 +564,23 @@ function simulate() {
   const phases = [];
   let lastKey = '', phaseStart = 0, phaseP1 = 0, phaseP2 = 0;
 
+  let alloc = [0, 0], allocKey = '';
+
   const maxMin = 1440;
   const dt = 1 / 60; // 1 min in hours
 
   let lastMin = 0;
   for (let m = 0; m <= maxMin; m++) {
-    const need1 = Math.max(0, c1.tgt / 100 * c1.cap - e1);
-    const need2 = Math.max(0, c2.tgt / 100 * c2.cap - e2);
+    const need1 = !c1.on ? 0 : Math.max(0, c1.tgt / 100 * c1.cap - e1);
+    const need2 = !c2.on ? 0 : Math.max(0, c2.tgt / 100 * c2.cap - e2);
 
-    let p1 = 0, p2 = 0;
-    if (need1 > 0.001 && need2 > 0.001) {
-      if (mode === 'equal') { p1 = totalKw / 2; p2 = totalKw / 2; }
-      else if (mode === 'prio1') { p1 = totalKw; p2 = 0; }
-      else if (mode === 'prio2') { p1 = 0; p2 = totalKw; }
-      else {
-        const tot = need1 + need2;
-        p1 = totalKw * (need1 / tot);
-        p2 = totalKw * (need2 / tot);
-      }
-    } else if (need1 > 0.001) {
-      p1 = totalKw;
-    } else if (need2 > 0.001) {
-      p2 = totalKw;
+    // A divisão só muda quando um carro começa ou acaba, como num carregador real
+    const a1 = need1 > 0.001, a2 = need2 > 0.001;
+    if (`${a1}${a2}` !== allocKey) {
+      allocKey = `${a1}${a2}`;
+      alloc = allocate($('mode').value, totalKw, minKw, c1.max, c2.max, a1 ? need1 : 0, a2 ? need2 : 0);
     }
+    const [p1, p2] = alloc;
 
     if (m === 0) { initP1 = p1; initP2 = p2; }
 
@@ -435,7 +612,7 @@ function simulate() {
     if (lastMin % 10 === 0) {
       series.push({ m: lastMin, p1: e1 / c1.cap * 100, p2: e2 / c2.cap * 100 });
     }
-    if (end1 !== null && end2 !== null && m >= windowMin) break;
+    if (((end1 !== null && end2 !== null) || !canCharge) && m >= windowMin) break;
   }
   series.push({ m: lastMin, p1: e1 / c1.cap * 100, p2: e2 / c2.cap * 100 });
   // Fase ainda em curso quando a simulação termina
@@ -443,39 +620,54 @@ function simulate() {
     phases.push({ from: phaseStart, to: lastMin, p1: phaseP1, p2: phaseP2 });
   }
 
-  // Update Car 1 UI
-  const ok1 = at1Pct >= c1.tgt - 0.1;
-  $('badge1').textContent = ok1 ? 'Atinge Alvo' : 'Insuficiente';
-  $('badge1').className = `status-badge ${ok1 ? 'status-ok' : 'status-warn'}`;
-  $('bar1').style.width = `${at1Pct}%`;
-  $('kwh1').textContent = `${fmt(bat1)} / ${fmt(grid1)} kWh`;
-  $('cost1').textContent = `${fmt(grid1 * price, 2)} €`;
-  $('pow1').textContent = `${fmt(initP1)} kW`;
-  $('amp1').textContent = `${fmt(initP1 * 1000 / 230)} A`;
-  $('end1').textContent = end1 !== null ? fmtTime(end1, startMin) : '>24h';
-  $('dur1').textContent = end1 !== null ? fmtDur(end1) : '--';
-  $('atLbl1').textContent = `% às ${$('targetTime').value}`;
-  $('at1').textContent = `${Math.round(at1Pct)}%`;
-  $('atSub1').textContent = ok1 ? 'Alvo atingido' : `Falta ${fmt(c1.tgt - at1Pct, 0)}%`;
+  // Resultados de cada carro
+  const noEnd = canCharge ? '>24h' : '--';
+  const showCar = (i, c, atPct, bat, grid, initP, end) => {
+    const ok = atPct >= c.tgt - 0.1;
+    const badge = !c.on ? ['Não carrega', 'off'] : ok ? ['Atinge Alvo', 'ok'] : canCharge ? ['Insuficiente', 'warn'] : ['Sem potência', 'warn'];
+    $('badge' + i).textContent = badge[0];
+    $('badge' + i).className = `status-badge status-${badge[1]}`;
+    $('bar' + i).style.width = `${atPct}%`;
+    $('kwh' + i).textContent = `${fmt(bat)} / ${fmt(grid)} kWh`;
+    $('cost' + i).textContent = `${fmt(grid * price, 2)} €`;
+    $('pow' + i).textContent = `${fmt(initP)} kW`;
+    $('amp' + i).textContent = `${fmt(initP / perA)} ${aUnit}`;
+    $('end' + i).textContent = !c.on ? '--' : end !== null ? fmtTime(end, startMin) : noEnd;
+    $('dur' + i).textContent = c.on && end !== null ? fmtDur(end) : '--';
+    $('atLbl' + i).textContent = `% às ${$('targetTime').value}`;
+    $('at' + i).textContent = `${Math.round(atPct)}%`;
+    $('atSub' + i).textContent = !c.on ? 'Desligado' : ok ? 'Alvo atingido' : `Falta ${fmt(c.tgt - atPct, 0)}%`;
+  };
+  showCar(1, c1, at1Pct, bat1, grid1, initP1, end1);
+  showCar(2, c2, at2Pct, bat2, grid2, initP2, end2);
 
-  // Update Car 2 UI
-  const ok2 = at2Pct >= c2.tgt - 0.1;
-  $('badge2').textContent = ok2 ? 'Atinge Alvo' : 'Insuficiente';
-  $('badge2').className = `status-badge ${ok2 ? 'status-ok' : 'status-warn'}`;
-  $('bar2').style.width = `${at2Pct}%`;
-  $('kwh2').textContent = `${fmt(bat2)} / ${fmt(grid2)} kWh`;
-  $('cost2').textContent = `${fmt(grid2 * price, 2)} €`;
-  $('pow2').textContent = `${fmt(initP2)} kW`;
-  $('amp2').textContent = `${fmt(initP2 * 1000 / 230)} A`;
-  $('end2').textContent = end2 !== null ? fmtTime(end2, startMin) : '>24h';
-  $('dur2').textContent = end2 !== null ? fmtDur(end2) : '--';
-  $('atLbl2').textContent = `% às ${$('targetTime').value}`;
-  $('at2').textContent = `${Math.round(at2Pct)}%`;
-  $('atSub2').textContent = ok2 ? 'Alvo atingido' : `Falta ${fmt(c2.tgt - at2Pct, 0)}%`;
+  // Potência disponível
+  const scale = Math.max(kva, house + initP1 + initP2);
+  $('availVal').textContent = `${fmt(availKw, 2)} kW • ${fmt(availKw / perA)} ${aUnit}`;
+  $('availVal').className = availKw >= minKw - 1e-6 ? '' : 'none';
+  $('availCalc').textContent = `${fmt(kva, 2)} kVA contratados − ${fmt(house, 2)} kW da casa`;
+  $('stHouse').style.width = `${house / scale * 100}%`;
+  $('st1').style.width = `${initP1 / scale * 100}%`;
+  $('st2').style.width = `${initP2 / scale * 100}%`;
+  $('lgHouse').textContent = `Casa ${fmt(house)} kW`;
+  $('lg1').textContent = `${c1.name} ${fmt(initP1)} kW`;
+  $('lg2').textContent = `${c2.name} ${fmt(initP2)} kW`;
+  $('lgFree').textContent = `Livre no início: ${fmt(Math.max(0, kva - house - initP1 - initP2))} kW`;
+
+  const notes = [];
+  if (house > kva) notes.push('O consumo da casa já ultrapassa a potência contratada.');
+  if (!canCharge) {
+    notes.push(`Não há potência para carregar: são precisos pelo menos 6 ${aUnit} (${fmt(minKw, 2)} kW).`);
+  } else {
+    if (limitKw > availKw + 0.005) notes.push(`O limite de ${fmt(limitKw, 2)} kW foi reduzido para os ${fmt(availKw, 2)} kW disponíveis.`);
+    if (rem1 > 0 && rem2 > 0 && totalKw < 2 * minKw - 1e-6) notes.push(`A potência não chega ao mínimo dos dois carros (${fmt(2 * minKw, 2)} kW): carregam um de cada vez.`);
+  }
+  $('notice').textContent = notes.join(' ');
 
   // Totals
   const totBat = bat1 + bat2, totGrid = grid1 + grid2;
   const totNeed = rem1 + rem2;
+  const anyOn = c1.on || c2.on;
   const globalEnd = (end1 !== null && end2 !== null) ? Math.max(end1, end2) : null;
   $('totWin').textContent = fmtDur(windowMin);
   $('totSpan').textContent = `${$('startTime').value} → ${$('targetTime').value}`;
@@ -484,14 +676,14 @@ function simulate() {
   $('totGrid').textContent = `${fmt(totGrid)} kWh`;
   $('totEff').textContent = `Perdas: ${fmt(Math.max(0, totGrid - totBat))} kWh`;
   $('totCost').textContent = `${fmt(totGrid * price, 2)} €`;
-  $('totEnd').textContent = `Fim global: ${globalEnd !== null ? fmtTime(globalEnd, startMin) : '>24h'}`;
+  $('totEnd').textContent = `Fim global: ${!anyOn ? '--' : globalEnd !== null ? fmtTime(globalEnd, startMin) : noEnd}`;
 
   // Phases
   const phEl = $('phases');
   phEl.innerHTML = phases.length ? phases.map(ph =>
     `<div class="phase"><span><b>${fmtTime(ph.from, startMin)} → ${fmtTime(ph.to, startMin)}</b> (${fmtDur(ph.to - ph.from)})</span>
-     <span>${esc(c1.name)}: ${fmt(ph.p1)} kW | ${esc(c2.name)}: ${fmt(ph.p2)} kW</span></div>`
-  ).join('') : `<div class="phase">Sem carregamento necessário.</div>`;
+     <span>${[[c1, ph.p1], [c2, ph.p2]].filter(([c]) => c.on).map(([c, kw]) => `${esc(c.name)}: ${fmt(kw)} kW`).join(' | ')}</span></div>`
+  ).join('') : `<div class="phase">${!anyOn ? 'Os dois carros estão desligados.' : canCharge || totNeed === 0 ? 'Sem carregamento necessário.' : 'Sem potência disponível para carregar.'}</div>`;
 
   redrawChart = () => drawChart(series, windowMin, startMin);
   redrawChart();
@@ -548,11 +740,35 @@ function drawChart(series, windowMin, startMin) {
     });
     ctx.stroke();
   };
-  plot('p1', '#3b82f6');
-  plot('p2', '#10b981');
+  if ($('on1').value === '1') plot('p1', '#3b82f6');
+  if ($('on2').value === '1') plot('p2', '#10b981');
 }
 
-document.querySelectorAll('input, select').forEach(el => el.addEventListener('input', simulate));
+// Pares kW / A: escrever num acerta o outro
+const link = (from, to, fn) => $(from).addEventListener('input', () => {
+  const v = parseFloat($(from).value);
+  if (Number.isFinite(v)) $(to).value = fn(v);
+});
+link('totalKw', 'totalA', kw => round(kw / kwPerA(), 1));
+link('totalA', 'totalKw', a => round(a * kwPerA(), 2));
+[1, 2].forEach(i => {
+  link('carA' + i, 'carKw' + i, a => round(a * 0.23, 2));
+  link('carKw' + i, 'carA' + i, kw => round(kw / 0.23, 1));
+  $('sw' + i).addEventListener('click', () => {
+    $('on' + i).value = $('on' + i).value === '1' ? '0' : '1';
+    simulate();
+  });
+});
+[['btnMono', 'mono'], ['btnTri', 'tri']].forEach(([id, phase]) => $(id).addEventListener('click', () => {
+  $('phase').value = phase;
+  normalize();
+  simulate();
+}));
+
+document.querySelectorAll('input, select').forEach(el => {
+  el.addEventListener('input', simulate);
+  el.addEventListener('change', () => { normalize(); simulate(); });
+});
 window.addEventListener('resize', () => redrawChart());
 $('btnNow').addEventListener('click', () => {
   const d = new Date();
@@ -562,6 +778,7 @@ $('btnNow').addEventListener('click', () => {
 $('btnReset').addEventListener('click', () => {
   localStorage.removeItem(STORAGE_KEY);
   loadState();
+  normalize();
   simulate();
 });
 $('btnTheme').addEventListener('click', () => {
@@ -571,6 +788,7 @@ $('btnTheme').addEventListener('click', () => {
 });
 
 loadState();
+normalize();
 simulate();
 </script>
 </body>
