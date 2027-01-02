@@ -102,6 +102,8 @@
     .car-opts { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px 12px; font-size: 11px; color: var(--muted); }
     .car-opts input, .car-opts select { padding: 2px 4px; font-size: 12px; background: var(--surface-2); color: var(--text); border: 1px solid var(--border); border-radius: 4px; }
     .car-opts input { width: 58px; }
+    .limit-hint { font-size: 10.5px; color: var(--muted); }
+    .limit-hint button { padding: 1px 6px; font-size: 10.5px; color: var(--accent); }
     [hidden] { display: none !important; }
 
     /* Cars grid */
@@ -209,6 +211,8 @@
         <input type="number" id="totalKw" step="0.1" value="6.0" aria-label="Limite para carros em kW"><span>kW</span>
         <input type="number" id="totalA" step="1" aria-label="Limite para carros em amperes"><span id="totalAUnit">A</span>
       </div>
+      <div class="limit-hint"><span id="limitHint"></span> <button type="button" id="btnMax">Usar máximo</button></div>
+      <input type="hidden" id="manualKw" value="">
     </div>
   </section>
 
@@ -386,7 +390,7 @@
 const $ = id => document.getElementById(id);
 const STORAGE_KEY = 'tesla_dual_charge_v2';
 const DEFAULTS = {
-  theme: 'dark', totalKw: 6.0, startTime: '22:00', targetTime: '07:20',
+  theme: 'dark', manualKw: '', startTime: '22:00', targetTime: '07:20',
   phase: 'mono', kva: '6.9', houseKw: 0.5,
   mode: 'equal', eff: 90, price: 0.111,
   on1: '1', carA1: 32, carTri1: '11',
@@ -445,15 +449,27 @@ const isTri = () => $('phase').value === 'tri';
 const kwPerA = () => isTri() ? 0.69 : 0.23;
 const minCarKw = () => MIN_A * kwPerA();
 const maxTotalKw = () => isTri() ? 44 : 2 * MAX_A * 0.23;
-const totalKwValue = () => clamp(num('totalKw', DEFAULTS.totalKw), minCarKw(), maxTotalKw());
+// Disponível = potência contratada − consumo da casa
+const availKwValue = () => Math.max(0, round(Number($('kva').value) - Math.max(0, num('houseKw', 0)), 3));
+// Limite escolhido pelo utilizador (manualKw); vazio = usar tudo o que está disponível
+const manualKwValue = () => clamp(num('manualKw', Infinity), minCarKw(), maxTotalKw());
+const totalKwValue = () => Math.min(manualKwValue(), availKwValue());
 const carAValue = i => clamp(num('carA' + i, MAX_A), MIN_A, MAX_A);
 const carMaxKw = i => isTri() ? Number($('carTri' + i).value) : carAValue(i) * 0.23;
 
+// Mostra o limite em vigor, sem mexer no campo que está a ser escrito
+function showLimit(editing) {
+  const kw = totalKwValue();
+  if (editing !== 'totalKw') $('totalKw').value = round(kw, 2);
+  if (editing !== 'totalA') $('totalA').value = round(kw / kwPerA(), 1);
+  const manual = $('manualKw').value !== '';
+  $('limitHint').textContent = manual ? `Máx. ${fmt(Math.min(availKwValue(), maxTotalKw()), 2)} kW`
+    : availKwValue() > maxTotalKw() ? 'Automático: máximo dos 2 carros' : 'Automático: máximo disponível';
+  $('btnMax').hidden = !manual;
+}
+
 // Põe os campos dentro dos limites e acerta os pares kW / A
 function normalize() {
-  const kw = totalKwValue();
-  $('totalKw').value = round(kw, 2);
-  $('totalA').value = round(kw / kwPerA(), 1);
   $('houseKw').value = Math.max(0, num('houseKw', 0));
   [1, 2].forEach(i => {
     const a = carAValue(i);
@@ -496,11 +512,10 @@ function simulate() {
 
   const tri = isTri(), perA = kwPerA(), minKw = minCarKw();
   const aUnit = tri ? 'A/fase' : 'A';
-  const limitKw = totalKwValue();
   const kva = Number($('kva').value);
   const house = Math.max(0, num('houseKw', 0));
-  const availKw = Math.max(0, round(kva - house, 3));
-  const totalKw = Math.min(limitKw, availKw); // potência que os carros podem usar
+  const availKw = availKwValue();
+  const totalKw = totalKwValue(); // potência que os carros podem usar
   const canCharge = totalKw >= minKw - 1e-6;
   const startMin = parseTime($('startTime').value);
   const targetMin = parseTime($('targetTime').value);
@@ -530,6 +545,7 @@ function simulate() {
   $('btnMono').setAttribute('aria-pressed', !tri);
   $('btnTri').setAttribute('aria-pressed', tri);
   $('totalAUnit').textContent = aUnit;
+  showLimit(document.activeElement && document.activeElement.id);
   $('headerPower').textContent = `${fmt(totalKw)} kW • ${fmt(totalKw / perA)} ${aUnit}`;
   [c1, c2].forEach((c, k) => {
     const i = k + 1;
@@ -659,7 +675,7 @@ function simulate() {
   if (!canCharge) {
     notes.push(`Não há potência para carregar: são precisos pelo menos 6 ${aUnit} (${fmt(minKw, 2)} kW).`);
   } else {
-    if (limitKw > availKw + 0.005) notes.push(`O limite de ${fmt(limitKw, 2)} kW foi reduzido para os ${fmt(availKw, 2)} kW disponíveis.`);
+    if ($('manualKw').value !== '' && manualKwValue() > availKw + 0.005) notes.push(`O limite que definiu (${fmt(manualKwValue(), 2)} kW) foi reduzido para os ${fmt(availKw, 2)} kW disponíveis.`);
     if (rem1 > 0 && rem2 > 0 && totalKw < 2 * minKw - 1e-6) notes.push(`A potência não chega ao mínimo dos dois carros (${fmt(2 * minKw, 2)} kW): carregam um de cada vez.`);
   }
   $('notice').textContent = notes.join(' ');
@@ -749,8 +765,13 @@ const link = (from, to, fn) => $(from).addEventListener('input', () => {
   const v = parseFloat($(from).value);
   if (Number.isFinite(v)) $(to).value = fn(v);
 });
-link('totalKw', 'totalA', kw => round(kw / kwPerA(), 1));
-link('totalA', 'totalKw', a => round(a * kwPerA(), 2));
+// Limite para carros: abaixo do disponível fica manual; vazio ou acima volta a automático
+const setLimit = kw => {
+  $('manualKw').value = Number.isFinite(kw) && kw < Math.min(availKwValue(), maxTotalKw()) - 0.005 ? round(kw, 2) : '';
+};
+$('totalKw').addEventListener('input', () => setLimit(parseFloat($('totalKw').value)));
+$('totalA').addEventListener('input', () => setLimit(parseFloat($('totalA').value) * kwPerA()));
+$('btnMax').addEventListener('click', () => { setLimit(NaN); simulate(); });
 [1, 2].forEach(i => {
   link('carA' + i, 'carKw' + i, a => round(a * 0.23, 2));
   link('carKw' + i, 'carA' + i, kw => round(kw / 0.23, 1));
@@ -767,7 +788,7 @@ link('totalA', 'totalKw', a => round(a * kwPerA(), 2));
 
 document.querySelectorAll('input, select').forEach(el => {
   el.addEventListener('input', simulate);
-  el.addEventListener('change', () => { normalize(); simulate(); });
+  el.addEventListener('change', () => { normalize(); simulate(); showLimit(); });
 });
 window.addEventListener('resize', () => redrawChart());
 $('btnNow').addEventListener('click', () => {

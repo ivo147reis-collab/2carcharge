@@ -6,7 +6,7 @@ Simulador estático de carregamento de dois veículos elétricos.
 
 - Instalação monofásica ou trifásica (230 V; em trifásico os amperes são por fase).
 - Potência contratada (kVA) e consumo da casa (kW), com a potência disponível para os carros.
-- Limite conjunto para os carros em kW ou em amperes.
+- Limite conjunto para os carros, em kW ou em amperes: segue automaticamente a potência contratada menos o consumo da casa, e pode ser baixado à mão.
 - Cada carro pode ser ligado ou desligado e tem limite próprio: 6 a 32 A em monofásico, 11 ou 22 kW em trifásico.
 - Partilha igual, prioridade a um carro ou proporcional à energia em falta.
 
